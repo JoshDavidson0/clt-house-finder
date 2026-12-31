@@ -32,7 +32,7 @@ export class AddListingModalComponent implements OnChanges {
   mode: 'existing' | 'new' = 'new';
   existingListId = '';
   newListName = '';
-  label = '';
+  customLabel = '';
   addressQuery = '';
   errorMessage = '';
 
@@ -44,7 +44,7 @@ export class AddListingModalComponent implements OnChanges {
     this.mode = this.lists.length > 0 ? 'existing' : 'new';
     this.existingListId = this.lists[0]?.id ?? '';
     this.newListName = '';
-    this.label = this.parsedUrl.displayLabel;
+    this.customLabel = '';
     this.addressQuery = this.parsedUrl.extractedQuery;
     this.errorMessage = '';
 
@@ -98,7 +98,7 @@ export class AddListingModalComponent implements OnChanges {
       mode: this.mode,
       existingListId: this.existingListId,
       newListName: this.newListName.trim(),
-      label: this.label.trim() || this.addressQuery.trim(),
+      label: this.customLabel.trim() || this.parsedUrl.displayLabel || this.addressQuery.trim(),
       address: coords.formattedAddress,
       lat: coords.lat,
       lng: coords.lng,

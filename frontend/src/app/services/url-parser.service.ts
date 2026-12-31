@@ -1,6 +1,15 @@
 import { Injectable } from '@angular/core';
 import { ListingSource, ParsedListingUrl } from '../models/listing.model';
 
+interface ExtractedDetails {
+  query: string;
+  label: string;
+}
+
+const UPPERCASE_TOKENS = new Set(['nc', 'sc', 'nw', 'ne', 'sw', 'se', 'maa', 'amli', 'clt']);
+const LOCAL_CITY_SUFFIX_PATTERN =
+  /\s+(charlotte|mint hill|matthews|pineville|huntersville|indian trail|stalling?s)\s+nc(\s+\d{5})?$/i;
+
 /**
  * Extracts a searchable address or property name directly from Zillow,
  * Apartments.com, and Realtor.com URLs without scraping their HTML.
@@ -27,14 +36,13 @@ export class UrlParserService {
       throw new Error('Please paste a Zillow, Apartments.com, or Realtor.com listing URL.');
     }
 
-    const extractedQuery = this.extractAddressQuery(source, parsed.pathname);
-    const displayLabel = extractedQuery || this.fallbackLabel(source);
+    const extracted = this.extractDetails(source, parsed.pathname);
 
     return {
       url: parsed.toString(),
       source,
-      extractedQuery,
-      displayLabel,
+      extractedQuery: extracted.query,
+      displayLabel: extracted.label || this.fallbackLabel(source),
     };
   }
 
@@ -51,7 +59,7 @@ export class UrlParserService {
     return null;
   }
 
-  private extractAddressQuery(source: ListingSource, pathname: string): string {
+  private extractDetails(source: ListingSource, pathname: string): ExtractedDetails {
     const segments = pathname.split('/').filter(Boolean);
 
     switch (source) {
@@ -64,52 +72,73 @@ export class UrlParserService {
     }
   }
 
-  private parseZillow(segments: string[]): string {
+  private parseZillow(segments: string[]): ExtractedDetails {
     // Example: /homedetails/1234-Main-St-Charlotte-NC-28202/123456_zpid/
     const homeIdx = segments.indexOf('homedetails');
     if (homeIdx !== -1 && segments[homeIdx + 1]) {
-      return this.humanizeSlug(segments[homeIdx + 1]);
+      const full = this.humanizeSlug(segments[homeIdx + 1]);
+      return {
+        query: full,
+        label: this.stripLocalCitySuffix(full),
+      };
     }
 
-    // Example: /apartments/charlotte-nc/the-vue/5Xj8k/
+    // Example: /apartments/charlotte-nc/maa-south-park/5XhwNH/
     const aptIdx = segments.indexOf('apartments');
     if (aptIdx !== -1 && segments[aptIdx + 2]) {
       const name = this.humanizeSlug(segments[aptIdx + 2]);
       const city = this.humanizeSlug(segments[aptIdx + 1]);
-      return `${name}, ${city}`;
+      return {
+        query: `${name}, ${city}`,
+        label: name,
+      };
     }
 
-    // Example: /b/the-vue-charlotte-nc-5Xj8k/
+    // Example: /b/maa-south-park-charlotte-nc-5XhwNH/
     const bIdx = segments.indexOf('b');
     if (bIdx !== -1 && segments[bIdx + 1]) {
       const withoutId = segments[bIdx + 1].replace(/-[a-zA-Z0-9]{4,}$/, '');
-      return this.humanizeSlug(withoutId);
+      const full = this.humanizeSlug(withoutId);
+      return {
+        query: full,
+        label: this.stripLocalCitySuffix(full),
+      };
     }
 
-    return '';
+    return { query: '', label: '' };
   }
 
-  private parseRealtor(segments: string[]): string {
+  private parseRealtor(segments: string[]): ExtractedDetails {
     // Example: /realestateandhomes-detail/1234-Main-St_Charlotte_NC_28202_M12345-67890
     // Example: /rentals/details/1234-Main-St_Charlotte_NC_28202_M12345-67890
     const detailSegment = segments.find((seg) => seg.includes('_NC_') || seg.includes('_M'));
     if (!detailSegment) {
-      return '';
+      return { query: '', label: '' };
     }
 
     const withoutListingId = detailSegment.replace(/_M[0-9-]+$/i, '');
-    return withoutListingId
-      .split('_')
-      .map((part) => this.humanizeSlug(part))
-      .join(', ');
+    const parts = withoutListingId.split('_').map((part) => this.humanizeSlug(part));
+    return {
+      query: parts.join(', '),
+      label: parts[0] ?? '',
+    };
   }
 
-  private parseApartments(segments: string[]): string {
-    // Example: /the-vue-charlotte-nc/abc1234/
+  private parseApartments(segments: string[]): ExtractedDetails {
+    // Example: /maa-south-park-charlotte-nc/abc1234/
     if (segments.length === 0) {
-      return '';
+      return { query: '', label: '' };
     }
-    return this.humanizeSlug(segments[0]);
+    const full = this.humanizeSlug(segments[0]);
+    return {
+      query: full,
+      label: this.stripLocalCitySuffix(full),
+    };
+  }
+
+  private stripLocalCitySuffix(text: string): string {
+    const stripped = text.replace(LOCAL_CITY_SUFFIX_PATTERN, '').trim();
+    return stripped || text;
   }
 
   private humanizeSlug(slug: string): string {
@@ -119,12 +148,11 @@ export class UrlParserService {
     return cleaned
       .split(' ')
       .map((word) => {
-        if (/^(nc|sc|nw|ne|sw|se|dr|rd|st|ln|ct|ave|blvd|pkwy|pl|cir|trl)$/i.test(word)) {
-          return word.toUpperCase() === 'NC' || word.toUpperCase() === 'SC'
-            ? word.toUpperCase()
-            : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        const lower = word.toLowerCase();
+        if (UPPERCASE_TOKENS.has(lower)) {
+          return word.toUpperCase();
         }
-        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        return word.charAt(0).toUpperCase() + lower.slice(1);
       })
       .join(' ');
   }

@@ -12,12 +12,12 @@
 
     <div class="modal-body">
       <div class="field">
-        <label for="listing-label">Listing Name</label>
+        <label for="listing-label">Custom Name (optional)</label>
         <input
           id="listing-label"
           type="text"
-          [(ngModel)]="label"
-          placeholder="e.g., 123 Main St or The Vue"
+          [(ngModel)]="customLabel"
+          [placeholder]="'Default: ' + parsedUrl.displayLabel"
         />
       </div>
 
