@@ -1,0 +1,21 @@
+# OS & Editor
+.DS_Store
+.vscode/
+.idea/
+
+# Node / Angular
+node_modules/
+frontend/dist/
+frontend/.angular/
+backend/dist/
+
+# Terraform
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+infra/.terraform.lock.hcl
+
+# Environment secrets
+.env
+.env.local
