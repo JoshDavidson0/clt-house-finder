@@ -7,8 +7,10 @@ interface ExtractedDetails {
 }
 
 const UPPERCASE_TOKENS = new Set(['nc', 'sc', 'nw', 'ne', 'sw', 'se', 'maa', 'amli', 'clt']);
-const LOCAL_CITY_SUFFIX_PATTERN =
+const LOCAL_CITY_PATTERN =
   /\s+(charlotte|mint hill|matthews|pineville|huntersville|indian trail|stalling?s)\s+nc(\s+\d{5})?$/i;
+const UNIT_SUFFIX_PATTERN =
+  /\b(?:apt|apartment|unit|ste|suite|bldg|building|fl|floor|lot|#)\s*[a-z0-9-]+/gi;
 
 /**
  * Extracts a searchable address or property name directly from Zillow,
@@ -73,12 +75,12 @@ export class UrlParserService {
   }
 
   private parseZillow(segments: string[]): ExtractedDetails {
-    // Example: /homedetails/1234-Main-St-Charlotte-NC-28202/123456_zpid/
+    // Example: /homedetails/1234-Main-St-Unit-2B-Charlotte-NC-28202/123456_zpid/
     const homeIdx = segments.indexOf('homedetails');
     if (homeIdx !== -1 && segments[homeIdx + 1]) {
       const full = this.humanizeSlug(segments[homeIdx + 1]);
       return {
-        query: full,
+        query: this.formatAddressForGeocode(full),
         label: this.stripLocalCitySuffix(full),
       };
     }
@@ -100,7 +102,7 @@ export class UrlParserService {
       const withoutId = segments[bIdx + 1].replace(/-[a-zA-Z0-9]{4,}$/, '');
       const full = this.humanizeSlug(withoutId);
       return {
-        query: full,
+        query: this.formatAddressForGeocode(full),
         label: this.stripLocalCitySuffix(full),
       };
     }
@@ -109,18 +111,26 @@ export class UrlParserService {
   }
 
   private parseRealtor(segments: string[]): ExtractedDetails {
-    // Example: /realestateandhomes-detail/1234-Main-St_Charlotte_NC_28202_M12345-67890
-    // Example: /rentals/details/1234-Main-St_Charlotte_NC_28202_M12345-67890
-    const detailSegment = segments.find((seg) => seg.includes('_NC_') || seg.includes('_M'));
+    // Examples:
+    // /realestateandhomes-detail/1234-Main-St_Charlotte_NC_28202_M12345-67890
+    // /rentals/details/1234-Main-St-Apt-101_Charlotte_NC_28202_M12345-67890
+    // /apartments/MAA-South-Park_Charlotte_NC
+    const detailSegment = segments.find(
+      (seg) => /_nc(_|$)/i.test(seg) || /_M[0-9-]+$/i.test(seg)
+    );
     if (!detailSegment) {
       return { query: '', label: '' };
     }
 
     const withoutListingId = detailSegment.replace(/_M[0-9-]+$/i, '');
     const parts = withoutListingId.split('_').map((part) => this.humanizeSlug(part));
+    const streetOrName = parts[0] ?? '';
+    const cleanedStreet = streetOrName.replace(UNIT_SUFFIX_PATTERN, '').replace(/\s+/g, ' ').trim();
+    const rest = parts.slice(1);
+
     return {
-      query: parts.join(', '),
-      label: parts[0] ?? '',
+      query: [cleanedStreet || streetOrName, ...rest].filter(Boolean).join(', '),
+      label: streetOrName,
     };
   }
 
@@ -131,13 +141,30 @@ export class UrlParserService {
     }
     const full = this.humanizeSlug(segments[0]);
     return {
-      query: full,
+      query: this.formatAddressForGeocode(full),
       label: this.stripLocalCitySuffix(full),
     };
   }
 
+  /**
+   * Strips unit/apt numbers and inserts a comma before the local city
+   * so geocoders reliably separate the street/property from city & state.
+   */
+  private formatAddressForGeocode(full: string): string {
+    const withoutUnit = full.replace(UNIT_SUFFIX_PATTERN, '').replace(/\s+/g, ' ').trim();
+    const match = withoutUnit.match(LOCAL_CITY_PATTERN);
+    if (!match) {
+      return withoutUnit;
+    }
+
+    const prefix = withoutUnit.slice(0, match.index).trim();
+    const city = match[1];
+    const zip = match[2]?.trim() ?? '';
+    return [prefix, city, zip ? `NC ${zip}` : 'NC'].filter(Boolean).join(', ');
+  }
+
   private stripLocalCitySuffix(text: string): string {
-    const stripped = text.replace(LOCAL_CITY_SUFFIX_PATTERN, '').trim();
+    const stripped = text.replace(LOCAL_CITY_PATTERN, '').trim();
     return stripped || text;
   }
 
