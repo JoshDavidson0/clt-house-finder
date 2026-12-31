@@ -5,6 +5,7 @@ import {
   AddListingModalComponent,
   ConfirmListingPayload,
 } from './components/add-listing-modal/add-listing-modal.component';
+import { ListSelectorComponent } from './components/list-selector/list-selector.component';
 import { MapComponent } from './components/map/map.component';
 import { ParsedListingUrl } from './models/listing.model';
 import { ListingStorageService } from './services/listing-storage.service';
@@ -13,7 +14,7 @@ import { UrlParserService } from './services/url-parser.service';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, MapComponent, AddListingModalComponent],
+  imports: [CommonModule, FormsModule, MapComponent, AddListingModalComponent, ListSelectorComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
@@ -87,5 +88,9 @@ export class AppComponent {
   onDeleteListing(listingId: string): void {
     this.storage.deleteListing(listingId);
     this.lastAddedListingId.set(null);
+  }
+
+  onRenameList(event: { listId: string; newName: string }): void {
+    this.storage.renameList(event.listId, event.newName);
   }
 }

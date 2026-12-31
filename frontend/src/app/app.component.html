@@ -16,19 +16,13 @@
       <button type="submit">Add Listing</button>
     </form>
 
-    <div class="list-filter">
-      <label for="list-selector">List</label>
-      <select
-        id="list-selector"
-        [ngModel]="selectedListId()"
-        (ngModelChange)="selectedListId.set($event)"
-      >
-        <option value="all">All Lists ({{ storage.listings().length }})</option>
-        @for (list of storage.lists(); track list.id) {
-          <option [value]="list.id">{{ list.name }} ({{ countForList(list.id) }})</option>
-        }
-      </select>
-    </div>
+    <app-list-selector
+      [lists]="storage.lists()"
+      [listings]="storage.listings()"
+      [selectedListId]="selectedListId()"
+      (selectedListChange)="selectedListId.set($event)"
+      (renameList)="onRenameList($event)"
+    />
   </header>
 
   @if (urlError) {
