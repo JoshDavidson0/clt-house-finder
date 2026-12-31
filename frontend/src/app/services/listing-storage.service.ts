@@ -81,6 +81,25 @@ export class ListingStorageService {
     this.persist();
   }
 
+  renameList(listId: string, newName: string): void {
+    const trimmed = newName.trim();
+    if (!trimmed) {
+      throw new Error('List name cannot be empty.');
+    }
+
+    const duplicate = this.listsSignal().find(
+      (list) => list.id !== listId && list.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      throw new Error(`A list named "${duplicate.name}" already exists.`);
+    }
+
+    this.listsSignal.update((lists) =>
+      lists.map((list) => (list.id === listId ? { ...list, name: trimmed } : list))
+    );
+    this.persist();
+  }
+
   private loadFromLocalStorage(): void {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
