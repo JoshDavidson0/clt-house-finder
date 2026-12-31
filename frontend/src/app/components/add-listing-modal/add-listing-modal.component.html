@@ -1,0 +1,109 @@
+<div class="modal-backdrop" (click)="cancelled.emit()">
+  <div class="modal-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <div>
+        <span class="source-pill">{{ sourceBadgeLabel() }}</span>
+        <h2>Save Listing to a List</h2>
+      </div>
+      <button type="button" class="close-btn" (click)="cancelled.emit()" aria-label="Close">
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="field">
+        <label for="listing-label">Listing Name</label>
+        <input
+          id="listing-label"
+          type="text"
+          [(ngModel)]="label"
+          placeholder="e.g., 123 Main St or The Vue"
+        />
+      </div>
+
+      <div class="field">
+        <label for="listing-address">Address (Charlotte / Mint Hill / Matthews)</label>
+        <div class="address-row">
+          <input
+            id="listing-address"
+            type="text"
+            [(ngModel)]="addressQuery"
+            (keydown.enter)="lookupAddress()"
+            placeholder="Street address, Charlotte, NC"
+          />
+          <button
+            type="button"
+            class="secondary-btn"
+            (click)="lookupAddress()"
+            [disabled]="isSearching()"
+          >
+            {{ isSearching() ? 'Finding...' : 'Find' }}
+          </button>
+        </div>
+
+        @if (geocodeResult(); as found) {
+          <p class="status success">Pinned: {{ found.formattedAddress }}</p>
+        } @else if (lookupFailed() && !isSearching()) {
+          <p class="status warn">
+            Could not auto-locate from URL. Enter the street address above and click Find.
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label>Where should this listing go?</label>
+        <div class="mode-toggle">
+          <button
+            type="button"
+            [class.active]="mode === 'existing'"
+            [disabled]="lists.length === 0"
+            (click)="mode = 'existing'"
+          >
+            Existing List
+          </button>
+          <button type="button" [class.active]="mode === 'new'" (click)="mode = 'new'">
+            New List
+          </button>
+        </div>
+      </div>
+
+      @if (mode === 'existing') {
+        <div class="field">
+          <label for="existing-list">Choose a List</label>
+          <select id="existing-list" [(ngModel)]="existingListId">
+            @for (list of lists; track list.id) {
+              <option [value]="list.id">{{ list.name }}</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="field">
+          <label for="new-list-name">New List Name</label>
+          <input
+            id="new-list-name"
+            type="text"
+            [(ngModel)]="newListName"
+            (keydown.enter)="submit()"
+            placeholder="e.g., Apartments, 2-Car Townhomes, Houses"
+          />
+        </div>
+      }
+
+      @if (errorMessage) {
+        <p class="status error">{{ errorMessage }}</p>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="ghost-btn" (click)="cancelled.emit()">Cancel</button>
+      <button
+        type="button"
+        class="primary-btn"
+        (click)="submit()"
+        [disabled]="isSearching() || !geocodeResult()"
+      >
+        Add Pin to Map
+      </button>
+    </div>
+  </div>
+</div>
