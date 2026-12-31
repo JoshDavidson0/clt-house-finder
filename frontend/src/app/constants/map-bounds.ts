@@ -16,8 +16,8 @@ export const CLT_MAP_CONFIG = {
     north: 35.42,
     east: -80.52,
   },
-  /** Free, keyless CartoDB Voyager street-map tiles */
-  tileUrl: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  /** Free, keyless OpenStreetMap street-map tiles */
+  tileUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   tileAttribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 };

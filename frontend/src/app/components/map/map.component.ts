@@ -70,7 +70,6 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
     L.tileLayer(tileUrl, {
       attribution: tileAttribution,
-      subdomains: 'abcd',
       maxZoom,
     }).addTo(this.map);
 
