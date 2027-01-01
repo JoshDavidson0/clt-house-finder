@@ -66,26 +66,41 @@ body {
 
 /* Custom Leaflet popup card */
 .leaflet-popup-content-wrapper {
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
-  padding: 0;
+  border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.18);
+  padding: 16px 18px;
 }
 
 .leaflet-popup-content {
-  margin: 14px 16px;
-  min-width: 230px;
+  margin: 0 !important;
+  min-width: 250px;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+  line-height: 24px;
+  color: #6b7280;
+
+  &:hover {
+    color: #111827;
+  }
 }
 
 .clt-popup {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .clt-popup-badges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  padding-right: 22px;
 }
 
 .clt-popup-list,
