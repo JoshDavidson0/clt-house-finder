@@ -1,8 +1,23 @@
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, Output, inject, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { GeocodeResult, ListingList, ParsedListingUrl } from '../../models/listing.model';
+import {
+  GeocodeResult,
+  ListingList,
+  ParsedListingUrl,
+  SavedListing,
+} from '../../models/listing.model';
 import { GeocoderService } from '../../services/geocoder.service';
+import { ListingStorageService } from '../../services/listing-storage.service';
 
 export interface ConfirmListingPayload {
   mode: 'existing' | 'new';
@@ -23,6 +38,7 @@ export interface ConfirmListingPayload {
 })
 export class AddListingModalComponent implements OnChanges {
   private readonly geocoder = inject(GeocoderService);
+  private readonly storage = inject(ListingStorageService);
 
   @Input({ required: true }) parsedUrl!: ParsedListingUrl;
   @Input({ required: true }) lists: ListingList[] = [];
@@ -39,6 +55,19 @@ export class AddListingModalComponent implements OnChanges {
   readonly isSearching = signal(false);
   readonly geocodeResult = signal<GeocodeResult | null>(null);
   readonly lookupFailed = signal(false);
+
+  readonly duplicateListing = computed<SavedListing | null>(() => {
+    const coords = this.geocodeResult();
+    if (!coords) {
+      return null;
+    }
+    return this.storage.findDuplicateListing({
+      url: this.parsedUrl.url,
+      address: coords.formattedAddress,
+      lat: coords.lat,
+      lng: coords.lng,
+    });
+  });
 
   ngOnChanges(): void {
     this.mode = this.lists.length > 0 ? 'existing' : 'new';
@@ -84,6 +113,12 @@ export class AddListingModalComponent implements OnChanges {
       return;
     }
 
+    const duplicate = this.duplicateListing();
+    if (duplicate) {
+      this.errorMessage = `Already saved as "${duplicate.label}" in "${this.listNameFor(duplicate.listId)}".`;
+      return;
+    }
+
     if (this.mode === 'existing' && !this.existingListId) {
       this.errorMessage = 'Please select an existing list.';
       return;
@@ -103,6 +138,10 @@ export class AddListingModalComponent implements OnChanges {
       lat: coords.lat,
       lng: coords.lng,
     });
+  }
+
+  listNameFor(listId: string): string {
+    return this.lists.find((list) => list.id === listId)?.name ?? 'Saved';
   }
 
   sourceBadgeLabel(): string {

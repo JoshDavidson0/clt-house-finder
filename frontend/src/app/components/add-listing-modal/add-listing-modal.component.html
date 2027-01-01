@@ -41,8 +41,13 @@
           </button>
         </div>
 
-        @if (geocodeResult(); as found) {
-          <p class="status success">Pinned: {{ found.formattedAddress }}</p>
+        @if (duplicateListing(); as existing) {
+          <p class="status error">
+            Already saved as "{{ existing.label }}" in "{{ listNameFor(existing.listId) }}".
+            Listings at the same address cannot be added twice.
+          </p>
+        } @else if (geocodeResult()) {
+          <p class="status success">Pinned: {{ geocodeResult()!.formattedAddress }}</p>
         } @else if (lookupFailed() && !isSearching()) {
           <p class="status warn">
             Could not auto-locate from URL. Enter the street address above and click Find.
@@ -100,7 +105,7 @@
         type="button"
         class="primary-btn"
         (click)="submit()"
-        [disabled]="isSearching() || !geocodeResult()"
+        [disabled]="isSearching() || !geocodeResult() || !!duplicateListing()"
       >
         Add Pin to Map
       </button>
