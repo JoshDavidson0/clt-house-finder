@@ -1,0 +1,66 @@
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <h1>CLT House Finder</h1>
+    </div>
+
+    <form class="url-form" (ngSubmit)="onPasteSubmit()">
+      <input
+        type="url"
+        name="listingUrl"
+        [(ngModel)]="urlInput"
+        placeholder="Paste a Zillow, Apartments.com, or Realtor.com listing URL..."
+        aria-label="Listing URL"
+      />
+      <button type="submit">Add Listing</button>
+    </form>
+
+    <app-list-selector
+      [lists]="storage.lists()"
+      [listings]="storage.listings()"
+      [selectedListId]="selectedListId()"
+      (selectedListChange)="selectedListId.set($event)"
+      (createList)="onCreateList($event)"
+      (renameList)="onRenameList($event)"
+      (deleteList)="onDeleteList($event)"
+    />
+  </header>
+
+  @if (urlError) {
+    <div class="error-banner" role="alert">
+      <span>{{ urlError }}</span>
+      <button type="button" (click)="urlError = ''" aria-label="Dismiss error">&times;</button>
+    </div>
+  }
+
+  <main class="map-wrapper">
+    <app-map
+      [listings]="visibleListings()"
+      [lists]="storage.lists()"
+      [focusListingId]="lastAddedListingId()"
+      (moveListing)="onMoveListing($event)"
+      (renameListing)="onRenameListing($event)"
+      (deleteListing)="onDeleteListing($event)"
+    />
+  </main>
+
+  @if (pendingParsedUrl(); as parsed) {
+    <app-add-listing-modal
+      [parsedUrl]="parsed"
+      [lists]="storage.lists()"
+      (cancelled)="onCancelModal()"
+      (confirmed)="onConfirmListing($event)"
+    />
+  }
+
+  @if (pendingDelete(); as target) {
+    <app-confirm-dialog
+      [title]="confirmDeleteTitle(target)"
+      [message]="confirmDeleteMessage(target)"
+      [confirmLabel]="target.kind === 'list' ? 'Delete List' : 'Delete'"
+      (cancelled)="onCancelDelete()"
+      (confirmed)="onConfirmDelete()"
+    />
+  }
+</div>
