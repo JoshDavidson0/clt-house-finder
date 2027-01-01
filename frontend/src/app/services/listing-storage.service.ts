@@ -70,6 +70,24 @@ export class ListingStorageService {
     this.persist();
   }
 
+  renameListing(listingId: string, newLabel: string): void {
+    const trimmed = newLabel.trim();
+    this.listingsSignal.update((items) =>
+      items.map((item) => {
+        if (item.id !== listingId) {
+          return item;
+        }
+        const baseline = item.defaultLabel ?? item.label;
+        return {
+          ...item,
+          defaultLabel: baseline,
+          label: trimmed || baseline,
+        };
+      })
+    );
+    this.persist();
+  }
+
   deleteListing(listingId: string): void {
     this.listingsSignal.update((items) => items.filter((item) => item.id !== listingId));
     this.persist();

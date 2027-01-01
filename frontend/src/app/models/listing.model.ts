@@ -27,6 +27,8 @@ export interface SavedListing {
   url: string;
   source: ListingSource;
   label: string;
+  /** Original auto-detected name from the URL, used to detect custom renames */
+  defaultLabel?: string;
   address: string;
   lat: number;
   lng: number;

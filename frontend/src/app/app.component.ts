@@ -78,6 +78,7 @@ export class AppComponent {
       url: parsed.url,
       source: parsed.source,
       label: payload.label,
+      defaultLabel: parsed.displayLabel,
       address: payload.address,
       lat: payload.lat,
       lng: payload.lng,
