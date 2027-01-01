@@ -28,6 +28,7 @@ export class ListSelectorComponent {
 
   @Output() selectedListChange = new EventEmitter<string>();
   @Output() renameList = new EventEmitter<{ listId: string; newName: string }>();
+  @Output() deleteList = new EventEmitter<ListingList>();
 
   readonly isOpen = signal(false);
   readonly editingListId = signal<string | null>(null);
@@ -83,6 +84,12 @@ export class ListSelectorComponent {
     this.editingListId.set(list.id);
     this.editingName = list.name;
     this.renameError = '';
+  }
+
+  requestDelete(list: ListingList, event: MouseEvent): void {
+    event.stopPropagation();
+    this.closeDropdown();
+    this.deleteList.emit(list);
   }
 
   cancelEditing(event?: MouseEvent): void {

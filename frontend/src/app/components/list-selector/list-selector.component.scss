@@ -132,13 +132,13 @@
   flex-shrink: 0;
 }
 
-.pencil-btn {
+.row-action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  margin-right: 4px;
+  margin-right: 2px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -146,9 +146,14 @@
   cursor: pointer;
   flex-shrink: 0;
 
-  &:hover {
+  &.edit:hover {
     background: #e5e7eb;
     color: #6d28d9;
+  }
+
+  &.delete:hover {
+    background: #fee2e2;
+    color: #dc2626;
   }
 }
 

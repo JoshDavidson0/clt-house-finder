@@ -22,6 +22,7 @@
       [selectedListId]="selectedListId()"
       (selectedListChange)="selectedListId.set($event)"
       (renameList)="onRenameList($event)"
+      (deleteList)="onDeleteList($event)"
     />
   </header>
 
@@ -48,6 +49,16 @@
       [lists]="storage.lists()"
       (cancelled)="onCancelModal()"
       (confirmed)="onConfirmListing($event)"
+    />
+  }
+
+  @if (pendingDelete(); as target) {
+    <app-confirm-dialog
+      [title]="confirmDeleteTitle(target)"
+      [message]="confirmDeleteMessage(target)"
+      [confirmLabel]="target.kind === 'list' ? 'Delete List' : 'Delete'"
+      (cancelled)="onCancelDelete()"
+      (confirmed)="onConfirmDelete()"
     />
   }
 </div>
