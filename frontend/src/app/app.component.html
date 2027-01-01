@@ -39,6 +39,7 @@
       [lists]="storage.lists()"
       [focusListingId]="lastAddedListingId()"
       (moveListing)="onMoveListing($event)"
+      (renameListing)="onRenameListing($event)"
       (deleteListing)="onDeleteListing($event)"
     />
   </main>

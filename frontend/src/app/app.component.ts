@@ -99,6 +99,11 @@ export class AppComponent {
     this.lastAddedListingId.set(null);
   }
 
+  onRenameListing(event: { listingId: string; newLabel: string }): void {
+    this.storage.renameListing(event.listingId, event.newLabel);
+    this.lastAddedListingId.set(null);
+  }
+
   onDeleteListing(listingId: string): void {
     const target = this.storage.listings().find((item) => item.id === listingId);
     if (!target) {

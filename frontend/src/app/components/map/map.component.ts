@@ -22,6 +22,19 @@ const PURPLE_BUILDING_PIN_HTML = `
   </div>
 `;
 
+const PENCIL_ICON_SVG = `
+  <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+    <path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z"/>
+    <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z"/>
+  </svg>
+`;
+
+const CHECK_ICON_SVG = `
+  <svg viewBox="0 0 20 20" width="14" height="14" fill="currentColor" aria-hidden="true">
+    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd"/>
+  </svg>
+`;
+
 @Component({
   selector: 'app-map',
   standalone: true,
@@ -37,12 +50,14 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() focusListingId: string | null = null;
 
   @Output() moveListing = new EventEmitter<{ listingId: string; targetListId: string }>();
+  @Output() renameListing = new EventEmitter<{ listingId: string; newLabel: string }>();
   @Output() deleteListing = new EventEmitter<string>();
 
   private map?: L.Map;
   private markerLayer?: L.LayerGroup;
+  private reopenPopupListingId: string | null = null;
 
-  private readonly pinIcon = L.divIcon({
+  private readonly buildingPinIcon = L.divIcon({
     className: 'clt-pin-wrapper',
     html: PURPLE_BUILDING_PIN_HTML,
     iconSize: [34, 34],
@@ -94,9 +109,13 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
     this.markerLayer.clearLayers();
     const listNameById = new Map(this.lists.map((list) => [list.id, list.name]));
+    const reopenId = this.reopenPopupListingId;
+    this.reopenPopupListingId = null;
 
     for (const listing of this.listings) {
-      const marker = L.marker([listing.lat, listing.lng], { icon: this.pinIcon });
+      const marker = L.marker([listing.lat, listing.lng], {
+        icon: this.createMarkerIcon(listing),
+      });
       const listName = listNameById.get(listing.listId) ?? 'Saved';
 
       marker.bindPopup(() => this.buildPopupContent(listing, listName));
@@ -107,8 +126,40 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
           duration: 0.6,
         });
         marker.openPopup();
+      } else if (reopenId && listing.id === reopenId) {
+        marker.openPopup();
       }
     }
+  }
+
+  private createMarkerIcon(listing: SavedListing): L.DivIcon {
+    if (!this.hasCustomName(listing)) {
+      return this.buildingPinIcon;
+    }
+
+    return L.divIcon({
+      className: 'clt-pin-pill-wrapper',
+      html: `<div class="clt-pin-pill">${this.escapeHtml(listing.label)}</div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+      popupAnchor: [0, -18],
+    });
+  }
+
+  private hasCustomName(listing: SavedListing): boolean {
+    if (!listing.defaultLabel) {
+      return false;
+    }
+    return listing.label.trim().toLowerCase() !== listing.defaultLabel.trim().toLowerCase();
+  }
+
+  private escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   private buildPopupContent(listing: SavedListing, listName: string): HTMLElement {
@@ -128,9 +179,8 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
     sourceBadge.textContent = this.formatSource(listing.source);
     badges.appendChild(sourceBadge);
 
-    const title = document.createElement('h3');
-    title.className = 'clt-popup-title';
-    title.textContent = listing.label;
+    const titleSlot = document.createElement('div');
+    this.renderTitleDisplay(titleSlot, listing);
 
     const openLink = document.createElement('a');
     openLink.className = 'clt-popup-open';
@@ -173,8 +223,92 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
     });
     actions.appendChild(deleteBtn);
 
-    container.append(badges, title, openLink, actions);
+    container.append(badges, titleSlot, openLink, actions);
     return container;
+  }
+
+  private renderTitleDisplay(slot: HTMLElement, listing: SavedListing): void {
+    slot.replaceChildren();
+
+    const row = document.createElement('div');
+    row.className = 'clt-popup-title-row';
+
+    const title = document.createElement('h3');
+    title.className = 'clt-popup-title';
+    title.textContent = listing.label;
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'clt-popup-edit-btn';
+    editBtn.setAttribute('aria-label', `Rename ${listing.label}`);
+    editBtn.title = 'Rename listing';
+    editBtn.innerHTML = PENCIL_ICON_SVG;
+    editBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.renderTitleEditor(slot, listing);
+    });
+
+    row.append(title, editBtn);
+    slot.appendChild(row);
+  }
+
+  private renderTitleEditor(slot: HTMLElement, listing: SavedListing): void {
+    slot.replaceChildren();
+
+    const row = document.createElement('div');
+    row.className = 'clt-popup-edit-row';
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'clt-popup-edit-input';
+    input.value = listing.label;
+    input.placeholder = listing.defaultLabel ? `Default: ${listing.defaultLabel}` : 'Listing name';
+    input.setAttribute('aria-label', 'Listing name');
+
+    const save = () => {
+      this.reopenPopupListingId = listing.id;
+      this.renameListing.emit({ listingId: listing.id, newLabel: input.value });
+    };
+
+    input.addEventListener('click', (event) => event.stopPropagation());
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        save();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this.renderTitleDisplay(slot, listing);
+      }
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'clt-popup-save-btn';
+    saveBtn.setAttribute('aria-label', 'Save listing name');
+    saveBtn.title = 'Save';
+    saveBtn.innerHTML = CHECK_ICON_SVG;
+    saveBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      save();
+    });
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'clt-popup-cancel-btn';
+    cancelBtn.setAttribute('aria-label', 'Cancel rename');
+    cancelBtn.title = 'Cancel';
+    cancelBtn.textContent = '×';
+    cancelBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.renderTitleDisplay(slot, listing);
+    });
+
+    row.append(input, saveBtn, cancelBtn);
+    slot.appendChild(row);
+    setTimeout(() => {
+      input.focus();
+      input.select();
+    });
   }
 
   private formatSource(source: SavedListing['source']): string {
