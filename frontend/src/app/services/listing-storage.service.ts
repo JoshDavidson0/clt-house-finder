@@ -119,6 +119,16 @@ export class ListingStorageService {
     this.persist();
   }
 
+  updateListingNotes(listingId: string, notes: string): void {
+    const trimmed = notes.trim().slice(0, 140);
+    this.listingsSignal.update((items) =>
+      items.map((item) =>
+        item.id === listingId ? { ...item, notes: trimmed || undefined } : item
+      )
+    );
+    this.persist();
+  }
+
   deleteListing(listingId: string): void {
     this.listingsSignal.update((items) => items.filter((item) => item.id !== listingId));
     this.persist();

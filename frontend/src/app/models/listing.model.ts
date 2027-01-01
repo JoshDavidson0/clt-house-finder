@@ -29,6 +29,8 @@ export interface SavedListing {
   label: string;
   /** Original auto-detected name from the URL, used to detect custom renames */
   defaultLabel?: string;
+  /** Short optional user note displayed inside the pin popup */
+  notes?: string;
   address: string;
   lat: number;
   lng: number;
