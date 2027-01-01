@@ -51,7 +51,38 @@ export class ListingStorageService {
     return newList;
   }
 
+  findDuplicateListing(candidate: {
+    url: string;
+    address: string;
+    lat: number;
+    lng: number;
+  }): SavedListing | null {
+    const normalizedUrl = this.normalizeUrl(candidate.url);
+    const normalizedAddress = this.normalizeAddress(candidate.address);
+    const coordTolerance = 0.00025; // ~25 meters, catches different floor plans at the same building
+
+    return (
+      this.listingsSignal().find((item) => {
+        if (this.normalizeUrl(item.url) === normalizedUrl) {
+          return true;
+        }
+        if (normalizedAddress && this.normalizeAddress(item.address) === normalizedAddress) {
+          return true;
+        }
+        return (
+          Math.abs(item.lat - candidate.lat) < coordTolerance &&
+          Math.abs(item.lng - candidate.lng) < coordTolerance
+        );
+      }) ?? null
+    );
+  }
+
   addListing(input: Omit<SavedListing, 'id' | 'createdAt'>): SavedListing {
+    const duplicate = this.findDuplicateListing(input);
+    if (duplicate) {
+      throw new Error(`A listing at this address is already saved as "${duplicate.label}".`);
+    }
+
     const listing: SavedListing = {
       ...input,
       id: this.generateId(),
@@ -142,6 +173,19 @@ export class ListingStorageService {
       listings: this.listingsSignal(),
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  private normalizeUrl(rawUrl: string): string {
+    try {
+      const parsed = new URL(rawUrl);
+      return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '').toLowerCase();
+    } catch {
+      return rawUrl.trim().replace(/\/+$/, '').toLowerCase();
+    }
+  }
+
+  private normalizeAddress(address: string): string {
+    return address.trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
   private generateId(): string {
