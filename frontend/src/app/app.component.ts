@@ -104,6 +104,11 @@ export class AppComponent {
     this.lastAddedListingId.set(null);
   }
 
+  onUpdateListingNotes(event: { listingId: string; notes: string }): void {
+    this.storage.updateListingNotes(event.listingId, event.notes);
+    this.lastAddedListingId.set(null);
+  }
+
   onDeleteListing(listingId: string): void {
     const target = this.storage.listings().find((item) => item.id === listingId);
     if (!target) {

@@ -51,6 +51,7 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
 
   @Output() moveListing = new EventEmitter<{ listingId: string; targetListId: string }>();
   @Output() renameListing = new EventEmitter<{ listingId: string; newLabel: string }>();
+  @Output() updateNotes = new EventEmitter<{ listingId: string; notes: string }>();
   @Output() deleteListing = new EventEmitter<string>();
 
   private map?: L.Map;
@@ -182,6 +183,9 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
     const titleSlot = document.createElement('div');
     this.renderTitleDisplay(titleSlot, listing);
 
+    const notesSlot = document.createElement('div');
+    this.renderNotesDisplay(notesSlot, listing);
+
     const openLink = document.createElement('a');
     openLink.className = 'clt-popup-open';
     openLink.href = listing.url;
@@ -223,7 +227,7 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
     });
     actions.appendChild(deleteBtn);
 
-    container.append(badges, titleSlot, openLink, actions);
+    container.append(badges, titleSlot, notesSlot, openLink, actions);
     return container;
   }
 
@@ -309,6 +313,114 @@ export class MapComponent implements AfterViewInit, OnChanges, OnDestroy {
       input.focus();
       input.select();
     });
+  }
+
+  private renderNotesDisplay(slot: HTMLElement, listing: SavedListing): void {
+    slot.replaceChildren();
+
+    if (!listing.notes) {
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'clt-popup-add-notes-btn';
+      addBtn.textContent = 'Add notes +';
+      addBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        this.renderNotesEditor(slot, listing);
+      });
+      slot.appendChild(addBtn);
+      return;
+    }
+
+    const box = document.createElement('div');
+    box.className = 'clt-popup-notes-box';
+
+    const text = document.createElement('p');
+    text.className = 'clt-popup-notes-text';
+    text.textContent = listing.notes;
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'clt-popup-edit-btn';
+    editBtn.setAttribute('aria-label', 'Edit notes');
+    editBtn.title = 'Edit notes';
+    editBtn.innerHTML = PENCIL_ICON_SVG;
+    editBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.renderNotesEditor(slot, listing);
+    });
+
+    box.append(text, editBtn);
+    slot.appendChild(box);
+  }
+
+  private renderNotesEditor(slot: HTMLElement, listing: SavedListing): void {
+    slot.replaceChildren();
+
+    const wrap = document.createElement('div');
+    wrap.className = 'clt-popup-notes-editor';
+
+    const textarea = document.createElement('textarea');
+    textarea.className = 'clt-popup-notes-textarea';
+    textarea.rows = 2;
+    textarea.maxLength = 140;
+    textarea.value = listing.notes ?? '';
+    textarea.placeholder = 'Quick note (e.g., 2-car garage, balcony)...';
+    textarea.setAttribute('aria-label', 'Listing notes');
+
+    const footer = document.createElement('div');
+    footer.className = 'clt-popup-notes-footer';
+
+    const counter = document.createElement('span');
+    counter.className = 'clt-popup-notes-count';
+    counter.textContent = `${textarea.value.length}/140`;
+
+    textarea.addEventListener('click', (event) => event.stopPropagation());
+    textarea.addEventListener('input', () => {
+      counter.textContent = `${textarea.value.length}/140`;
+    });
+
+    const save = () => {
+      this.reopenPopupListingId = listing.id;
+      this.updateNotes.emit({ listingId: listing.id, notes: textarea.value });
+    };
+
+    textarea.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        save();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        this.renderNotesDisplay(slot, listing);
+      }
+    });
+
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'clt-popup-notes-btns';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'clt-popup-notes-cancel';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.renderNotesDisplay(slot, listing);
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'clt-popup-notes-save';
+    saveBtn.textContent = 'Save';
+    saveBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      save();
+    });
+
+    btnGroup.append(cancelBtn, saveBtn);
+    footer.append(counter, btnGroup);
+    wrap.append(textarea, footer);
+    slot.appendChild(wrap);
+
+    setTimeout(() => textarea.focus());
   }
 
   private formatSource(source: SavedListing['source']): string {
