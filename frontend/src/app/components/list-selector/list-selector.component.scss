@@ -75,6 +75,31 @@
   margin: 4px 0;
 }
 
+.new-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #6d28d9;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+
+  &:hover {
+    background: #f5f3ff;
+  }
+}
+
+.plus-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
 .menu-row,
 .menu-row-wrap {
   display: flex;

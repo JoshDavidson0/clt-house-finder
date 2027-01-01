@@ -27,11 +27,15 @@ export class ListSelectorComponent {
   @Input({ required: true }) selectedListId = 'all';
 
   @Output() selectedListChange = new EventEmitter<string>();
+  @Output() createList = new EventEmitter<string>();
   @Output() renameList = new EventEmitter<{ listId: string; newName: string }>();
   @Output() deleteList = new EventEmitter<ListingList>();
 
   readonly isOpen = signal(false);
+  readonly isCreating = signal(false);
   readonly editingListId = signal<string | null>(null);
+  newListName = '';
+  createError = '';
   editingName = '';
   renameError = '';
 
@@ -44,7 +48,9 @@ export class ListSelectorComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (this.editingListId()) {
+    if (this.isCreating()) {
+      this.cancelCreating();
+    } else if (this.editingListId()) {
       this.cancelEditing();
     } else if (this.isOpen()) {
       this.closeDropdown();
@@ -79,8 +85,44 @@ export class ListSelectorComponent {
     this.closeDropdown();
   }
 
+  startCreating(event: MouseEvent): void {
+    event.stopPropagation();
+    this.cancelEditing();
+    this.isCreating.set(true);
+    this.newListName = '';
+    this.createError = '';
+  }
+
+  cancelCreating(event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.isCreating.set(false);
+    this.newListName = '';
+    this.createError = '';
+  }
+
+  saveCreating(event?: Event): void {
+    event?.stopPropagation();
+    const trimmed = this.newListName.trim();
+    if (!trimmed) {
+      this.createError = 'Name cannot be empty.';
+      return;
+    }
+
+    const duplicate = this.lists.find(
+      (list) => list.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (duplicate) {
+      this.createError = `"${duplicate.name}" already exists.`;
+      return;
+    }
+
+    this.createList.emit(trimmed);
+    this.cancelCreating();
+  }
+
   startEditing(list: ListingList, event: MouseEvent): void {
     event.stopPropagation();
+    this.cancelCreating();
     this.editingListId.set(list.id);
     this.editingName = list.name;
     this.renameError = '';
@@ -121,6 +163,7 @@ export class ListSelectorComponent {
 
   private closeDropdown(): void {
     this.isOpen.set(false);
+    this.cancelCreating();
     this.cancelEditing();
   }
 }

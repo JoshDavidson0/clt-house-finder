@@ -116,6 +116,11 @@ export class AppComponent {
     });
   }
 
+  onCreateList(name: string): void {
+    const created = this.storage.createList(name);
+    this.selectedListId.set(created.id);
+  }
+
   onRenameList(event: { listId: string; newName: string }): void {
     this.storage.renameList(event.listId, event.newName);
   }

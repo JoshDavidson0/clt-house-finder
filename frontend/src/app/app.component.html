@@ -21,6 +21,7 @@
       [listings]="storage.listings()"
       [selectedListId]="selectedListId()"
       (selectedListChange)="selectedListId.set($event)"
+      (createList)="onCreateList($event)"
       (renameList)="onRenameList($event)"
       (deleteList)="onDeleteList($event)"
     />
